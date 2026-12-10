@@ -522,6 +522,8 @@ function draw() {
   src = currentSource();
   const s = { ...src, rows: src.rows.slice(Math.max(0, lowerBound(src, t0) - 1)) };
   for (const ch of charts) {
+    // drawn in screen pixels; the viewBox lets a printout scale it to the page
+    ch.svg.setAttribute("viewBox", `0 0 ${ch.svg.clientWidth || 600} ${ch.height}`);
     ch.svg.innerHTML = ch.c.commands ? drawCommands(ch, t0, t1)
       : ch.c.strips ? drawStrips(ch, s, t0, t1) : drawLines(ch, s, t0, t1);
   }

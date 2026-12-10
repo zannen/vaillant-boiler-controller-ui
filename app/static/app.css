@@ -1,7 +1,8 @@
 :root {
   color-scheme: dark;
   --bg: #0d0d0d; --card: #1a1a19; --text: #f0efec; --text2: #c3c2b7; --muted: #898781;
-  --track: #2c2c2a; --grid: #2c2c2a; --axis: #383835;
+  --track: #2c2c2a; --grid: #2c2c2a; --axis: #383835; --line: #252b33;
+  --tip: #262624; --tip-border: rgba(255,255,255,0.10);
   --on: #ff8a2a; --ok: #3fb950; --warn: #fab219; --bad: #d03b3b;
   --s1: #3987e5; --s2: #d95926; --s3: #199e70; --red: #d03b3b; --yellow: #fab219; --lgrey: #c3c2b7;
 }
@@ -66,7 +67,7 @@ h2 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 600; }
 .hours span { position: absolute; transform: translateX(-50%); }
 .hours span:first-child { transform: none; }
 .hours span:last-child { transform: translateX(-100%); }
-.eday { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 6px 0; border-top: 1px solid #252b33; }
+.eday { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
 .eday .periods { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .period { display: inline-flex; gap: 4px; align-items: center; }
 .temps input { width: 8ch; }
@@ -78,7 +79,7 @@ h2 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 600; }
 .chart .run { fill: var(--on); }
 .chart .cross { stroke: var(--text2); stroke-width: 1; stroke-dasharray: 3 3; }
 .chart .dot { stroke: var(--card); stroke-width: 2; }
-#tip { position: fixed; pointer-events: none; background: #262624; border: 1px solid rgba(255,255,255,0.10);
+#tip { position: fixed; pointer-events: none; background: var(--tip); border: 1px solid var(--tip-border);
        border-radius: 6px; padding: 6px 9px; font-size: 12px; line-height: 1.5; color: var(--text); z-index: 10;
        font-variant-numeric: tabular-nums; white-space: nowrap; }
 #tip .tt { color: var(--muted); }
@@ -86,7 +87,26 @@ h2 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 600; }
 
 #log { list-style: none; margin: 8px 0 0; padding: 0; max-height: 45vh; overflow-y: auto;
        font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-#log li { border-bottom: 1px solid #252b33; padding: 1px 0; }
+#log li { border-bottom: 1px solid var(--line); padding: 1px 0; }
 #log .t { color: var(--muted); }
 #log .n { color: var(--on); }
 .note { color: var(--muted); font-size: 12px; }
+
+/* Printing: light colours on white, so it doesn't use a page of ink. */
+@media print {
+  :root {
+    color-scheme: light;
+    --bg: #fff; --card: #fff; --text: #000; --text2: #333; --muted: #555;
+    --track: #e4e4e0; --grid: #e4e4e0; --axis: #b5b5b0; --line: #d5d5d0;
+    --on: #e8710a; --ok: #1a7f37; --warn: #b7791f; --bad: #c62828;
+    --s1: #1f6fd1; --s2: #c4501f; --s3: #12805b; --red: #c62828; --yellow: #c9a000; --lgrey: #8a8a85;
+  }
+  /* keep the coloured bars, lamps and legend swatches that carry meaning */
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  main { max-width: none; padding: 0; }
+  .card { border: 1px solid var(--line); break-inside: avoid; }
+  .lamp.on i { box-shadow: none; }
+  /* charts are drawn for the screen width; scale them to the page */
+  .chart svg { height: auto; }
+  #tip { display: none; }
+}
