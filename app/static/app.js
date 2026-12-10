@@ -891,7 +891,8 @@ function addChange(c) {
 // ---------------------------------------------------------------- auth
 // Every API call carries the token; a 401 means it expired or was rejected, so log in again.
 // The token is refreshed once a quarter of its lifetime is left (checked every 30 s and when
-// the tab becomes visible). If the PC slept past expiry, the next check sends you to /login.
+// the tab becomes visible). If the PC slept past expiry, the next check sends you to /login
+// as soon as the server answers again (see toLogin in auth.js).
 function api(url, opts = {}) {
   const a = getAuth();
   if (!a) { toLogin(); return new Promise(() => {}); }
