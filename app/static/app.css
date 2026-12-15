@@ -36,6 +36,8 @@ h2 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 600; }
 .legend { display: inline-flex; align-items: center; gap: 5px; }
 .legend i { width: 12px; height: 2px; border-radius: 1px; }
 .legend i.dot { width: 9px; height: 9px; border-radius: 50%; }
+.legend i.diamond { width: 8px; height: 8px; border-radius: 0; transform: rotate(45deg); }
+.legend i.tick { width: 2px; height: 10px; }
 .chart svg { width: 100%; display: block; cursor: crosshair; }
 .chart .gridl { stroke: var(--grid); stroke-width: 1; }
 .chart .base { stroke: var(--axis); stroke-width: 1; }
@@ -90,6 +92,8 @@ h2 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 600; }
 #log li { border-bottom: 1px solid var(--line); padding: 1px 0; }
 #log .t { color: var(--muted); }
 #log .n { color: var(--on); }
+#log li.alert { background: color-mix(in srgb, var(--bad) 18%, transparent); font-weight: 600; }
+#log li.alert .n { color: var(--bad); }
 .note { color: var(--muted); font-size: 12px; }
 
 /* Printing: light colours on white, so it doesn't use a page of ink. */

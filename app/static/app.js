@@ -97,6 +97,13 @@ function applyValues(values, rise) {
 }
 
 // ---------------------------------------------------------------- charts
+// Events row of the burner chart: a mark each time one of these values changed
+const EVENT_KINDS = {
+  DeactivationsTemplimiter: { label: "temp limiter cut-out (d.60)", colour: "var(--bad)", shape: "dot" },
+  DeactivationsIFC: { label: "IFC cut-out", colour: "var(--bad)", shape: "diamond" },
+  CounterStartattempts1: { label: "start attempt", colour: "var(--muted)", shape: "tick" },
+  Currenterror: { label: "error changed", colour: "var(--yellow)", shape: "dot" },
+};
 // One chart per measure (no shared y-scales); every chart shares the time axis and crosshair.
 const CHARTS = [
   { title: "Temperatures", unit: "°C", dp: 1, minSpan: 4,
@@ -104,7 +111,8 @@ const CHARTS = [
   { title: "Boiler instructions (SetMode)", commands: true,
     legend: [["heating allowed (on)", "var(--on)"], ["heating blocked (off)", "var(--s1)"], ["send failed", "var(--bad)"], ["override", "var(--on)", "dot"]] },
   { title: "Burner & demand (gas valve d.30, HW demand d.22)",
-    strips: [["Flame", "Flame"], ["Gasvalve", "Gas valve"], ["HwcDemand", "HW demand"]] },
+    strips: [["Flame", "Flame"], ["Gasvalve", "Gas valve"], ["HwcDemand", "HW demand"]], events: true,
+    legend: Object.values(EVENT_KINDS).map(e => [e.label, e.colour, e.shape]) },
   { title: "Flow rise", unit: "°C/s", dp: 1, minSpan: 2, zero: true, series: [["rise", "Flow rise", "var(--s1)"]] },
   { title: "Fan", d: 34, unit: "rpm", dp: 0, minSpan: 500, series: [["FanSpeed", "Fan", "var(--s1)"]] },
   { title: "Hot water flow", d: 36, unit: "l/min", dp: 2, minSpan: 1, series: [["HwcWaterflow", "HW flow", "var(--s1)"]] },
@@ -210,7 +218,7 @@ const charts = CHARTS.map((c, n) => {
     }
   }
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  const height = c.strips ? MT + c.strips.length * ROW_H + MB : c.commands ? MT + 2 * ROW_H + MB : LINE_H;
+  const height = c.strips ? MT + (c.strips.length + (c.events ? 1 : 0)) * ROW_H + MB : c.commands ? MT + 2 * ROW_H + MB : LINE_H;
   svg.setAttribute("height", height);
   card.append(head, svg);
   chartsEl.append(card);
@@ -417,7 +425,55 @@ function drawStrips(ch, s, t0, t1) {
       flush(prevT);
     }
   });
+  if (c.events) out += drawEvents(ch, x, MT + c.strips.length * ROW_H, W);
   return out + crosshair(x, H);
+}
+
+// ---------------------------------------------------------------- events
+// Changes of the EVENT_KINDS values over the last 31 days, as [epoch ms, name, old, new].
+let boilerEvents = [];
+
+function loadEvents() {
+  api("/api/boiler-events").then(r => r.ok ? r.json() : null).then(d => {
+    if (!d) return;
+    boilerEvents = d.rows;
+    scheduleDraw();
+  }).catch(() => {});
+}
+
+function addEvent(m) {
+  if (!EVENT_KINDS[m.name]) return;
+  const ms = m.ms != null ? m.ms : new Date(m.time).getTime();
+  if (boilerEvents.length && ms < boilerEvents[boilerEvents.length - 1][0]) return;
+  boilerEvents.push([ms, m.name, m.old, m.new]);
+  const cutoff = ms - 31 * 86400e3;
+  while (boilerEvents.length && boilerEvents[0][0] < cutoff) boilerEvents.shift();
+  scheduleDraw();
+}
+
+function drawEvents(ch, x, top, W) {
+  let out = `<text class="ylab" x="${ML - 6}" y="${top + 13}" text-anchor="end">Events</text>` +
+            `<rect class="lane" x="${ML}" y="${top + 3}" width="${Math.max(0, W - ML - MR)}" height="12" rx="2"/>`;
+  const cy = top + 9, marks = { tick: "", dot: "", diamond: "" };
+  for (const [ms, name] of boilerEvents) {
+    const k = EVENT_KINDS[name], px = x(ms).toFixed(1), clip = `clip-path="url(#clip${ch.id})"`;
+    if (k.shape === "tick") {
+      marks.tick += `<line ${clip} x1="${px}" x2="${px}" y1="${top + 4}" y2="${top + 14}" stroke="${k.colour}" stroke-width="1.5"/>`;
+    } else if (k.shape === "diamond") {
+      marks.diamond += `<rect ${clip} x="${px - 4}" y="${cy - 4}" width="8" height="8" fill="${k.colour}" ` +
+        `stroke="var(--card)" stroke-width="1" transform="rotate(45 ${px} ${cy})"/>`;
+    } else {
+      marks.dot += `<circle ${clip} cx="${px}" cy="${cy}" r="4.5" fill="${k.colour}" stroke="var(--card)" stroke-width="1"/>`;
+    }
+  }
+  return out + marks.tick + marks.dot + marks.diamond;  // cut-outs on top of start attempts
+}
+
+// events within a few pixels of time t, for the tooltip
+function eventsNear(t) {
+  const [t0, t1] = view(), w = (hoverChart.svg.clientWidth || 600) - ML - MR;
+  const slack = (t1 - t0) / Math.max(w, 1) * 6;
+  return boilerEvents.filter(([ms]) => Math.abs(ms - t) <= slack);
 }
 
 // ---------------------------------------------------------------- boiler instructions chart
@@ -590,6 +646,14 @@ function fillTip() {
         ? `${label}: ${v == null ? "—" : `on ${Math.round(v * 100)}% of the time`}`
         : `${label}: ${v === 1 ? "on" : "off"}`;
       rows.push(row);
+    }
+    if (c.events) {
+      for (const [ms, name, old, nw] of eventsNear(hoverT)) {
+        const row = document.createElement("div"), sw = document.createElement("i"), k = EVENT_KINDS[name];
+        sw.style.background = k.colour;
+        row.append(sw, document.createTextNode(`${k.label}: ${old} → ${nw} at ${clock(ms, true)}`));
+        rows.push(row);
+      }
     }
   }
   tip.replaceChildren(...rows);
@@ -874,6 +938,9 @@ setInterval(() => { if (!editing) renderSchedule(); }, 60000);  // move the "now
 
 // ---------------------------------------------------------------- change list
 const log = document.getElementById("log");
+// counters that mean the boiler cut out: highlighted in the change list
+const ALERT_CHANGES = new Set(["DeactivationsTemplimiter", "DeactivationsIFC"]);
+
 function addChange(c) {
   const li = document.createElement("li");
   const t = document.createElement("span");
@@ -883,6 +950,7 @@ function addChange(c) {
   const n = document.createElement("span");
   n.className = "n";
   n.textContent = c.name;
+  if (ALERT_CHANGES.has(c.name)) li.className = "alert";
   li.append(t, n, document.createTextNode(`: ${c.old} -> ${c.new}`));
   log.prepend(li);
   while (log.children.length > MAX_LOG) log.lastChild.remove();
@@ -987,7 +1055,7 @@ function onMessage(ev) {
   lastMsg = Date.now();
   const m = JSON.parse(ev.data);
   if (m.type === "ping") return;
-  if (m.type === "change") { addChange(m); return; }
+  if (m.type === "change") { addChange(m); addEvent(m); return; }
   if (m.type === "control") { showControl(m.control); return; }
   if (m.type === "command") { addCommand(m.row); return; }
   if (m.type === "bucket") {
@@ -1006,6 +1074,7 @@ function onMessage(ev) {
     tiers = (m.tiers || []).map(t => ({ ...t, rows: null, loading: false, buffer: [], retryAt: 0 }));
     showControl(m.control);
     loadCommands();
+    loadEvents();
     buildWindows();
   } else if (m.sample) {
     samples.push(m.sample);
