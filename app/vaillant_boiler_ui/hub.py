@@ -2,7 +2,13 @@ import collections
 import queue
 import threading
 
-from .constants import CHANGE_HISTORY, SAMPLE_KEYS, SUMMARY_COLUMNS
+from .constants import (
+    CHANGE_HISTORY,
+    EVENT_DAYS,
+    EVENT_NAMES,
+    SAMPLE_KEYS,
+    SUMMARY_COLUMNS,
+)
 from .samples import display, make_sample, significant
 from .util import epoch_ms
 
@@ -21,6 +27,8 @@ class Hub:
         self.values = {}
         self.listed = {}  # name -> raw value last written to the change list
         self.changes = collections.deque(maxlen=CHANGE_HISTORY)
+        # [epoch ms, name, old, new] for changes of EVENT_NAMES values
+        self.events = collections.deque(maxlen=50000)
         self.history = collections.deque()  # [epoch ms, *SAMPLE_KEYS values]
         self.history_minutes = history_minutes
         self.rise = None
@@ -98,6 +106,7 @@ class Hub:
             if not significant(name, old, raw):
                 return
             self.listed[name] = raw
+            ms = epoch_ms()
             entry = {
                 "time": when,
                 "name": name,
@@ -105,12 +114,24 @@ class Hub:
                 "new": display(name, raw),
             }
             self.changes.append(entry)
-            self._broadcast({"type": "change", **entry})
+            if name in EVENT_NAMES:
+                self.add_event([ms, name, entry["old"], entry["new"]])
+            self._broadcast({"type": "change", "ms": ms, **entry})
         self.writer.insert(
             "changes",
             self.CHANGE_COLUMNS,
-            (epoch_ms(), when, name, entry["old"], entry["new"]),
+            (ms, when, name, entry["old"], entry["new"]),
         )
+
+    def add_event(self, row):  # caller holds the lock
+        self.events.append(row)
+        cutoff = row[0] - EVENT_DAYS * 86400000
+        while self.events and self.events[0][0] < cutoff:
+            self.events.popleft()
+
+    def event_rows(self):
+        with self.lock:
+            return list(self.events)
 
     def reload(self, history, summaries):
         """Replace the chart history and summaries with these, loaded from

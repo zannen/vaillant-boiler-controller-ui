@@ -58,6 +58,16 @@ SAMPLE_KEYS = [
 SWITCHES = {"Flame", "Gasvalve", "HwcDemand"}
 
 CHANGE_HISTORY = 500
+
+# Changes of these values are events, marked on the burner chart; the last
+# EVENT_DAYS of them are kept in memory (the longest chart window is 30 days).
+EVENT_NAMES = [
+    "DeactivationsTemplimiter",
+    "DeactivationsIFC",
+    "CounterStartattempts1",
+    "Currenterror",
+]
+EVENT_DAYS = 31
 # samples further apart than this are not joined (and give no rise value)
 GAP_MS = 15000
 
