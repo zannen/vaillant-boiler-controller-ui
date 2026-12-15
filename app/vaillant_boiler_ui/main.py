@@ -4,7 +4,7 @@ serve a live web UI.
 Usage: vaillant-boiler-ui.py [DB_PATH] --users HTPASSWD --roles ROLES
            [--port 8000] [--ebusd HOST:PORT]
            [--history-minutes 60] [--flush-seconds 30] [--secret-file PATH]
-           [--token-hours 12] [--session-days 30]
+           [--token-hours 12] [--session-days 32]
 Then open http://<pi-address>:8000/ in a browser on the local network (add
 ?minutes=N to choose the chart window, e.g.
 http://<pi-address>:8000/?minutes=5).
@@ -117,8 +117,8 @@ def main():
     ap.add_argument(
         "--session-days",
         type=float,
-        default=30,
-        help="longest a login can be kept alive by refreshing (default: 30)",
+        default=32,
+        help="longest a login can be kept alive by refreshing (default: 32)",
     )
     ap.add_argument(
         "--schedule",
