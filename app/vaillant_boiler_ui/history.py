@@ -1,6 +1,13 @@
 """Loading chart history, summaries and changes from the database."""
 
-from .constants import CHANGE_HISTORY, GAP_MS, SUMMARY_COLUMNS, VALUES
+from .constants import (
+    CHANGE_HISTORY,
+    EVENT_DAYS,
+    EVENT_NAMES,
+    GAP_MS,
+    SUMMARY_COLUMNS,
+    VALUES,
+)
 from .db import columns, quote
 from .samples import make_sample, number
 from .util import epoch_ms
@@ -60,3 +67,15 @@ def load_changes(conn):
     ]
     rows.reverse()
     return rows
+
+
+def load_events(conn):
+    """[epoch ms, name, old, new] of the EVENT_NAMES changes in the last
+    EVENT_DAYS, oldest first."""
+    marks = ", ".join("?" * len(EVENT_NAMES))
+    cursor = conn.execute(
+        "SELECT ms, name, old, new FROM changes "
+        f"WHERE name IN ({marks}) AND ms >= ? ORDER BY ms, id",
+        (*EVENT_NAMES, epoch_ms() - EVENT_DAYS * 86400000),
+    )
+    return [list(r) for r in cursor]

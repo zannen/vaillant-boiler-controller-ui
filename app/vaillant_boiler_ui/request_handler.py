@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler
 from .auth import Auth
 from .heating_controller import HeatingController
 from .hub import Hub
+from .constants import EVENT_NAMES
 from .roles import ROLES
 from .schedule_rules import (
     DAY_KEYS,
@@ -50,6 +51,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         ("GET", "/api/agg"): ("_agg", "read"),
         ("GET", "/api/commands"): ("_commands", "read"),
         ("GET", "/api/events"): ("_events", "read"),
+        ("GET", "/api/boiler-events"): ("_event_list", "read"),
         ("GET", "/api/schedule"): ("_get_schedule", "read"),
         ("PUT", "/api/schedule"): ("_put_schedule", "admin"),
         ("POST", "/api/override"): ("_override", "control"),
@@ -243,6 +245,9 @@ class RequestHandler(BaseHTTPRequestHandler):
         with self.hub.lock:
             snap = self.hub.snapshot()
         self._json(200, snap)
+
+    def _event_list(self):
+        self._json(200, {"rows": self.hub.event_rows(), "names": EVENT_NAMES})
 
     def _commands(self):
         self._json(

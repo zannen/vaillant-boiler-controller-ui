@@ -11,6 +11,7 @@ from vaillant_boiler_ui.db import open_database
 from vaillant_boiler_ui.db_writer import DbWriter
 from vaillant_boiler_ui.history import (
     load_changes,
+    load_events,
     load_history,
     load_summaries,
 )
@@ -103,3 +104,21 @@ def test_bad_schedule_in_the_database_stops_the_program(conn):
     )
     with pytest.raises(SystemExit, match="bad"):
         Schedule(conn, TEMPS)
+
+
+def test_counter_changes_are_events_and_load_back(conn, db_path, db_writer):
+    hub = Hub(db_writer, 60, [])
+    hub.record("DeactivationsIFC", "5", "2026-12-15T10:00:00.000")
+    hub.record("FlowTemp", "50;ok", "2026-12-15T10:00:00.000")
+    hub.record("DeactivationsIFC", "6", "2026-12-15T10:05:00.000")
+    hub.record("FlowTemp", "60;ok", "2026-12-15T10:05:00.000")
+    hub.record("Currenterror", "-", "2026-12-15T10:05:00.000")
+    hub.record("Currenterror", "F.28", "2026-12-15T10:06:00.000")
+    rows = hub.event_rows()
+    assert [r[1:] for r in rows] == [
+        ["DeactivationsIFC", "5", "6"],
+        ["Currenterror", "-", "F.28"],
+    ]
+    db_writer.stop()
+    assert load_events(conn) == rows
+    assert len(load_changes(conn)) == 3  # FlowTemp too
