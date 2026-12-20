@@ -37,7 +37,12 @@ from .csv_importer import CsvImporter
 from .db import open_database
 from .db_writer import DbWriter
 from .heating_controller import HeatingController
-from .history import load_changes, load_history, load_summaries
+from .history import (
+    load_changes,
+    load_events,
+    load_history,
+    load_summaries,
+)
 from .hub import Hub
 from .poller import poll
 from .schedule import Schedule
@@ -184,13 +189,14 @@ def main():
     hub = Hub(writer, args.history_minutes, aggs)
     hub.history.extend(load_history(conn, args.history_minutes))
     hub.changes.extend(load_changes(conn))
+    hub.events.extend(load_events(conn))
     for a in aggs:
         a.reload(load_summaries(conn, a))
     schedule = Schedule(conn, temps)
     commands = CommandLog(hub, writer)
     print(
         f"loaded from {args.db}: {len(hub.history)} chart samples, "
-        f"{len(hub.changes)} changes, "
+        f"{len(hub.changes)} changes, {len(hub.events)} events, "
         + ", ".join(f"{len(a.rows)} {a.name} summaries" for a in aggs)
         + f", {commands.load(conn)} boiler instructions",
         file=sys.stderr,
