@@ -19,7 +19,10 @@ h2 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 600; }
 .lamp.on i { background: var(--on); box-shadow: 0 0 8px var(--on); }
 .kv { color: var(--muted); }
 .kv b { color: var(--text); font-weight: 600; }
-/* a boiler fault code: yellow and black warning tape, with the text on solid chips */
+/* a boiler fault code: the page background and the Error item become yellow and black warning tape */
+body.fault { background: repeating-linear-gradient(-45deg, #fab219 0 40px, #111 40px 80px) fixed; }
+body.fault main { padding: 28px; gap: 20px; }
+body.fault main > .note { justify-self: start; background: var(--card); padding: 4px 8px; border-radius: 4px; }
 #error.fault { padding: 7px 18px; border-radius: 4px;
   background: repeating-linear-gradient(-45deg, #fab219 0 10px, #111 10px 20px); }
 #error.fault > * { background: #111; color: #fab219; font-weight: 700; padding: 1px 6px; border-radius: 3px; }
@@ -111,7 +114,8 @@ h2 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 600; }
   }
   /* keep the coloured bars, lamps and legend swatches that carry meaning */
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  main { max-width: none; padding: 0; }
+  main, body.fault main { max-width: none; padding: 0; }
+  body.fault { background: var(--bg); }  /* no page of tape; the Error item keeps its own */
   .card { border: 1px solid var(--line); break-inside: avoid; }
   .lamp.on i { box-shadow: none; }
   /* charts are drawn for the screen width; scale them to the page */

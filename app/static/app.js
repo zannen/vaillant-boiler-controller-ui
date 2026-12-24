@@ -95,7 +95,9 @@ function applyValues(values, rise) {
   }
   // "-;-;-;-;-" means no error; anything else (most often "62;-;-;-;-") is a fault code
   const err = values.Currenterror;
-  document.getElementById("error").classList.toggle("fault", err != null && /[^-;\s]/.test(err));
+  const fault = err != null && /[^-;\s]/.test(err);
+  document.getElementById("error").classList.toggle("fault", fault);
+  document.body.classList.toggle("fault", fault);
   for (const key in gauges) setGauge(key, key === "rise" ? rise : num(values[key]));
 }
 
