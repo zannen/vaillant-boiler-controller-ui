@@ -19,6 +19,10 @@ h2 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 600; }
 .lamp.on i { background: var(--on); box-shadow: 0 0 8px var(--on); }
 .kv { color: var(--muted); }
 .kv b { color: var(--text); font-weight: 600; }
+/* a boiler fault code: yellow and black warning tape, with the text on solid chips */
+#error.fault { padding: 7px 18px; border-radius: 4px;
+  background: repeating-linear-gradient(-45deg, #fab219 0 10px, #111 10px 20px); }
+#error.fault > * { background: #111; color: #fab219; font-weight: 700; padding: 1px 6px; border-radius: 3px; }
 #gauges { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .gauge { text-align: center; }
 .gauge svg { width: 100%; max-width: 150px; display: block; margin: 0 auto; }
