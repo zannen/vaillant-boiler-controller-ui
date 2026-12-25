@@ -93,6 +93,11 @@ function applyValues(values, rise) {
     const v = values[el.dataset.v];
     el.textContent = v == null ? "—" : v;
   }
+  // "-;-;-;-;-" means no error; anything else (most often "62;-;-;-;-") is a fault code
+  const err = values.Currenterror;
+  const fault = err != null && /[^-;\s]/.test(err);
+  document.getElementById("error").classList.toggle("fault", fault);
+  document.body.classList.toggle("fault", fault);
   for (const key in gauges) setGauge(key, key === "rise" ? rise : num(values[key]));
 }
 
