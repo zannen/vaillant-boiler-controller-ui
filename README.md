@@ -145,7 +145,7 @@ Everything the app logs, and the heating schedule, is kept in one SQLite databas
 | ----- | -------- |
 | `samples` | every reading: `ms` (Unix time in milliseconds) and the raw ebusd value of each boiler value |
 | `summaries` | mean, min and max of the chart values per 1-minute and 15-minute `tier` |
-| `changes` | the change list |
+| `changes` | the change list: changes of the error code and the cut-out and start attempt counters (older versions saved every value here; those rows are kept but not shown) |
 | `commands` | every `SetMode` instruction sent to the boiler |
 | `schedule`, `schedule_periods` | the heating schedule and temperatures |
 
