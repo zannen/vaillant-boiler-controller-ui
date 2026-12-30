@@ -100,11 +100,10 @@ def import_all(conn, tmp_path):
 def test_small_files_are_imported_once(conn, tmp_path):
     write_small_files(tmp_path)
     assert import_all(conn, tmp_path) is False  # no logger CSV
-    changes = load_changes(conn)
-    assert [(c["name"], c["old"], c["new"]) for c in changes] == [
-        ("Flame", "off", "on"),
-        ("Statenumber", "S04", "S31"),
-    ]
+    assert conn.execute(
+        "SELECT name, old, new FROM changes ORDER BY ms"
+    ).fetchall() == [("Flame", "off", "on"), ("Statenumber", "S04", "S31")]
+    assert load_changes(conn) == []  # only events are listed
     assert conn.execute(
         "SELECT ms, state, ok, result, source, flow_temp, hwc_temp "
         "FROM commands ORDER BY ms"
@@ -123,7 +122,7 @@ def test_small_files_are_imported_once(conn, tmp_path):
     assert schedule["updatedBy"] == "alice"
 
     import_all(conn, tmp_path)  # again: nothing is doubled
-    assert len(load_changes(conn)) == 2
+    assert conn.execute("SELECT COUNT(*) FROM changes").fetchone()[0] == 2
     assert conn.execute("SELECT COUNT(*) FROM commands").fetchone()[0] == 2
 
 

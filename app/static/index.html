@@ -10,18 +10,31 @@
 <body>
 <main>
   <section class="card" id="status">
-    <div id="state">—</div>
-    <span class="lamp" id="l-Flame"><i></i>Flame</span>
-    <span class="lamp" id="l-Gasvalve"><i></i>Gas valve (d.30)</span>
-    <span class="lamp" id="l-Ignitor"><i></i>Ignitor</span>
-    <span class="lamp" id="l-HwcDemand"><i></i>HW demand (d.22)</span>
-    <span class="kv">Valve position (d.35) <b data-v="PositionValveSet">—</b></span>
-    <span class="kv" id="error"><span>Error</span> <b data-v="Currenterror">—</b></span>
-    <span class="kv" id="cmd" title="last SetMode instruction the boiler accepted">Last instruction <b class="cmd-state" id="cmd-state">—</b> <b id="cmd-when"></b> <span class="err" id="cmd-fail"></span></span>
-    <span class="kv" id="cmd-next-item" title="next SetMode instruction the app will send">Next instruction <b class="cmd-state" id="cmd-next">—</b> <b id="cmd-next-when"></b></span>
+    <div class="top">
+      <div id="state">—</div>
+      <div class="menu">
+        <button id="menu-btn" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false"
+          aria-controls="menu"><i></i><i></i><i></i></button>
+        <div id="menu" hidden>
+          <div class="kv" id="who"></div>
+          <button id="test-email" type="button" hidden
+            title="send a test email to the alert address, using the mail config file on the Pi">Test email alert</button>
+          <div class="kv" id="test-email-info" role="status"></div>
+          <button id="logout" type="button">Log out</button>
+        </div>
+      </div>
+    </div>
+    <div class="lamps">
+      <span class="lamp" id="l-Flame"><i></i>Flame</span>
+      <span class="lamp" id="l-Gasvalve" title="gas valve (d.30)"><i></i>Gas</span>
+      <span class="lamp" id="l-Ignitor"><i></i>Ignitor</span>
+      <span class="lamp" id="l-HwcDemand" title="hot water demand (d.22)"><i></i>HW</span>
+      <span class="kv" title="diverter valve position (d.35): CH = heating, HW = hot water">Valve
+        <b data-v="PositionValveSet">—</b></span>
+    </div>
   </section>
 
-  <section class="card" id="gauges"></section>
+  <section class="card" id="error" hidden><span>Error</span> <b data-v="Currenterror">—</b></section>
 
   <section class="card" id="info">
     <span class="kv">Temp limiter cut-outs (d.60) <b data-v="DeactivationsTemplimiter">—</b></span>
@@ -29,11 +42,6 @@
     <span class="kv">Start attempts <b data-v="CounterStartattempts1">—</b></span>
     <span class="kv">Ionisation (d.44) <b data-v="IonisationVoltageLevel">—</b></span>
     <span class="kv">Last update <b id="age">—</b></span>
-    <button id="test-email" class="btn" type="button" hidden
-      title="send a test email to the alert address, using the mail config file on the Pi">Test email alert</button>
-    <span class="kv" id="test-email-info" role="status"></span>
-    <span class="kv" id="who"></span>
-    <button id="logout" type="button">Log out</button>
   </section>
 
   <section class="card" id="sched">

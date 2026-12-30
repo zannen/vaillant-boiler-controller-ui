@@ -6,10 +6,11 @@ from .constants import (
     CHANGE_HISTORY,
     EVENT_DAYS,
     EVENT_NAMES,
+    FAULTS,
     SAMPLE_KEYS,
     SUMMARY_COLUMNS,
 )
-from .samples import display, make_sample, significant
+from .samples import make_sample
 from .util import epoch_ms
 
 
@@ -60,6 +61,7 @@ class Hub:
             "history": list(self.history),
             "tiers": [a.info() for a in self.aggs],
             "control": self.control,
+            "faults": FAULTS,
         }
 
     def agg_rows(self, name):
@@ -99,30 +101,24 @@ class Hub:
                 self.clients.remove(q)
 
     def record(self, name, raw, when):
+        """Store the latest value; a change of an EVENT_NAMES value (error
+        code, cut-out and start counters) is listed, saved and broadcast.
+        The first reading of each is not a change."""
         with self.lock:
             self.values[name] = raw
+            if name not in EVENT_NAMES:
+                return
             old = self.listed.get(name)
-            if old is None:
-                self.listed[name] = raw
-                return
-            if not significant(name, old, raw):
-                return
             self.listed[name] = raw
+            if old is None or old == raw:
+                return
             ms = epoch_ms()
-            entry = {
-                "time": when,
-                "name": name,
-                "old": display(name, old),
-                "new": display(name, raw),
-            }
+            entry = {"time": when, "name": name, "old": old, "new": raw}
             self.changes.append(entry)
-            if name in EVENT_NAMES:
-                self.add_event([ms, name, entry["old"], entry["new"]])
+            self.add_event([ms, name, old, raw])
             self._broadcast({"type": "change", "ms": ms, **entry})
         self.writer.insert(
-            "changes",
-            self.CHANGE_COLUMNS,
-            (ms, when, name, entry["old"], entry["new"]),
+            "changes", self.CHANGE_COLUMNS, (ms, when, name, old, raw)
         )
         for listener in self.change_listeners:
             listener(name, old, raw, when)

@@ -13,77 +13,18 @@ const STATES = {
 };
 const stateText = s => s == null ? "—" : `S.${s}  ${STATES[Number(s)] || ""}`;
 
-// ---------------------------------------------------------------- gauges
-// key, label, unit, min, max, decimals. A negative min gives a centre-zero gauge
-// (zero at 12 o'clock, negative values to the left).
-const GAUGES = [
-  ["FlowTemp", "Flow (d.40)", "°C", 0, 90, 1],
-  ["ReturnTemp", "Return (d.41)", "°C", 0, 90, 1],
-  ["HwcTemp", "Hot water", "°C", 0, 70, 1],
-  ["StorageTemp", "Storage", "°C", 0, 70, 1],
-  ["FanSpeed", "Fan (d.34)", "rpm", 0, 6000, 0],
-  ["HwcWaterflow", "HW flow (d.36)", "l/min", 0, 15, 2],
-  ["PumpPower", "Pump", "%", 0, 100, 0],
-  ["WaterPressure", "Pressure", "bar", 0, 3, 2],
-];
 const LAMPS = ["Flame", "Gasvalve", "Ignitor", "HwcDemand"];
-const A0 = 150, SWEEP = 240, MID = A0 + SWEEP / 2, MAX_LOG = 500;
+const MAX_LOG = 500;
 
-function num(raw) {
-  if (raw == null) return null;
-  const f = parseFloat(String(raw).split(";")[0]);
-  return isNaN(f) ? null : f;
+// d.35 diverter valve: 0 = central heating, 100 = hot water, anything between = moving or mid-way
+function valveText(raw) {
+  const v = parseFloat(String(raw).split(";")[0]);
+  return isNaN(v) ? raw : v <= 0 ? "CH" : v >= 100 ? "HW" : "open";
 }
+// how a status value is shown, if not as it comes from ebusd
+const FORMAT = { PositionValveSet: valveText };
 
-function arc(a0, a1) {
-  const r = 40, cx = 50, cy = 52;
-  const p = a => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
-  const [x0, y0] = p(a0), [x1, y1] = p(a1);
-  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
-}
-
-const gauges = {};
-for (const [key, label, unit, min, max, dp] of GAUGES) {
-  const div = document.createElement("div");
-  div.className = "gauge";
-  div.innerHTML =
-    `<svg viewBox="0 0 100 82">` +
-    `<path d="${arc(A0, A0 + SWEEP)}" stroke="var(--track)" stroke-width="8" fill="none" stroke-linecap="round"/>` +
-    `<path class="fill" stroke="var(--ok)" stroke-width="8" fill="none" stroke-linecap="round"/>` +
-    (min < 0 ? `<line x1="50" y1="6" x2="50" y2="18" stroke="var(--muted)" stroke-width="1.5"/>` : "") +
-    `<text class="val" x="50" y="56" text-anchor="middle">—</text>` +
-    `<text class="unit" x="50" y="70" text-anchor="middle"></text></svg>` +
-    `<div class="lbl"></div>`;
-  div.querySelector(".unit").textContent = unit;
-  div.querySelector(".lbl").textContent = label;
-  document.getElementById("gauges").appendChild(div);
-  gauges[key] = { min, max, dp, fill: div.querySelector(".fill"), val: div.querySelector(".val") };
-}
-
-function setGauge(key, v) {
-  const g = gauges[key];
-  if (v == null) {
-    g.val.textContent = "—";
-    g.fill.setAttribute("d", "");
-    return;
-  }
-  g.val.textContent = v.toFixed(g.dp);
-  let a0, a1, frac;
-  if (g.min < 0) {
-    const f = v >= 0 ? Math.min(1, v / g.max) : -Math.min(1, v / g.min);
-    [a0, a1] = f >= 0 ? [MID, MID + SWEEP / 2 * f] : [MID + SWEEP / 2 * f, MID];
-    frac = Math.abs(f);
-  } else {
-    frac = Math.min(1, Math.max(0, (v - g.min) / (g.max - g.min)));
-    [a0, a1] = [A0, A0 + SWEEP * frac];
-  }
-  g.fill.setAttribute("d", frac < 0.002 ? "" : arc(a0, a1));
-  let colour = "var(--ok)";
-  if (key === "rise") colour = v >= 5 ? "var(--bad)" : v >= 3 ? "var(--warn)" : v < 0 ? "var(--s1)" : "var(--ok)";
-  g.fill.setAttribute("stroke", colour);
-}
-
-function applyValues(values, rise) {
+function applyValues(values) {
   document.getElementById("state").textContent = stateText(values.Statenumber);
   for (const name of LAMPS) {
     const v = values[name];
@@ -91,14 +32,14 @@ function applyValues(values, rise) {
   }
   for (const el of document.querySelectorAll("[data-v]")) {
     const v = values[el.dataset.v];
-    el.textContent = v == null ? "—" : v;
+    const fmt = FORMAT[el.dataset.v];
+    el.textContent = v == null ? "—" : fmt ? fmt(v) : v;
   }
   // "-;-;-;-;-" means no error; anything else (most often "62;-;-;-;-") is a fault code
   const err = values.Currenterror;
   const fault = err != null && /[^-;\s]/.test(err);
-  document.getElementById("error").classList.toggle("fault", fault);
+  document.getElementById("error").hidden = !fault;
   document.body.classList.toggle("fault", fault);
-  for (const key in gauges) setGauge(key, key === "rise" ? rise : num(values[key]));
 }
 
 // ---------------------------------------------------------------- charts
@@ -118,24 +59,25 @@ const CHARTS = [
   { title: "Burner & demand (gas valve d.30, HW demand d.22)",
     strips: [["Flame", "Flame"], ["Gasvalve", "Gas valve"], ["HwcDemand", "HW demand"]], events: true,
     legend: Object.values(EVENT_KINDS).map(e => [e.label, e.colour, e.shape]) },
-  { title: "Flow rise", unit: "°C/s", dp: 1, minSpan: 2, zero: true, series: [["rise", "Flow rise", "var(--s1)"]] },
-  { title: "Fan", d: 34, unit: "rpm", dp: 0, minSpan: 500, series: [["FanSpeed", "Fan", "var(--s1)"]] },
-  { title: "Hot water flow", d: 36, unit: "l/min", dp: 2, minSpan: 1, series: [["HwcWaterflow", "HW flow", "var(--s1)"]] },
+  { title: "Fan", d: 34, unit: "rpm", dp: 0, minSpan: 500, min: 0, series: [["FanSpeed", "Fan", "var(--s1)"]] },
+  { title: "Hot water flow", d: 36, unit: "l/min", dp: 2, minSpan: 1, min: 0, series: [["HwcWaterflow", "HW flow", "var(--s1)"]] },
   { title: "Pump", unit: "%", dp: 0, minSpan: 20, series: [["PumpPower", "Pump", "var(--s1)"]] },
   { title: "Pressure", unit: "bar", dp: 2, minSpan: 4, range: [0, 4],
     series: [["WaterPressure", "Pressure", null]],
     zones: [[0, 2.5, "var(--ok)", "normal", ""], [2.5, 3, "var(--yellow)", "high", ""],
             [3, 4, "var(--red)", "too high", ""]] },
-  // d.44: 0-102, > 80 no flame, < 40 even flame (ecoTEC plus manual, table 8.2); 80 itself counts as unstable
+  // d.44: 0-102, < 40 even flame, > 80 no flame (ecoTEC plus manual, table 8.2). Shown green above 70
+  // (burner off) as well as below 40; 40 to 70 inclusive is unstable.
   { title: "Ionisation (d.44)", unit: "", dp: 1, minSpan: 102, range: [0, 102],
     series: [["IonisationVoltageLevel", "Ionisation", null]],
-    zones: [[0, 40, "var(--ok)", "even flame", ""], [40, 80 + 1e-9, "var(--red)", "unstable flame", ""],
-            [80 + 1e-9, 103, "var(--lgrey)", "no flame", ""]] },
-  // d.35: 0 = heating, 40 = centre, 100 = hot water (ecoTEC plus manual, table 8.2)
+    zones: [[0, 40, "var(--ok)", "even flame", ""], [40, 70 + 1e-9, "var(--red)", "unstable flame", ""],
+            [70 + 1e-9, 103, "var(--ok)", "no flame", ""]] },
+  // d.35: 0 = heating, 40 = centre, 100 = hot water (ecoTEC plus manual, table 8.2).
+  // Green at either end (below 40, above 80); 40 to 80 inclusive is mid-way.
   { title: "Diverter valve (d.35)", unit: "", dp: 0, minSpan: 100, range: [0, 100],
     series: [["PositionValveSet", "Diverter", null]],
-    zones: [[0, 30, "var(--red)", "heating", "CH"], [30, 80, "var(--yellow)", "middle", "mid"],
-            [80, 101, "var(--red)", "hot water", "HW"]] },
+    zones: [[0, 40, "var(--ok)", "heating", "CH"], [40, 80 + 1e-9, "var(--yellow)", "middle", "mid"],
+            [80 + 1e-9, 101, "var(--ok)", "hot water", "HW"]] },
 ];
 const ML = 80, MR = 58, MT = 8, MB = 20, LINE_H = 130, ROW_H = 18;
 const GAP_MS = 15000;  // longer gaps between raw samples break the line
@@ -309,10 +251,13 @@ function drawLines(ch, s, t0, t1) {
   }
   if (lo === Infinity) { lo = 0; hi = c.minSpan; }
   if (c.range) [lo, hi] = c.range;
-  if (c.zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
-  if (hi - lo < c.minSpan) { const m = (hi + lo) / 2; lo = m - c.minSpan / 2; hi = m + c.minSpan / 2; }
+  if (c.min != null) lo = c.min;  // the axis starts there, e.g. 0 for values that can't go below it
+  if (hi - lo < c.minSpan) {
+    const m = (hi + lo) / 2;
+    [lo, hi] = c.min != null ? [c.min, c.min + c.minSpan] : [m - c.minSpan / 2, m + c.minSpan / 2];
+  }
   const padY = (hi - lo) * 0.08;
-  lo -= padY; hi += padY;
+  lo -= c.min != null ? 0 : padY; hi += padY;
   const y = v => MT + (hi - v) / (hi - lo) * (H - MT - MB);
 
   let out = clip + timeAxis(x, t0, t1, W, H);
@@ -322,7 +267,6 @@ function drawLines(ch, s, t0, t1) {
     out += `<line class="gridl" x1="${ML}" x2="${W - MR}" y1="${py}" y2="${py}"/>` +
            `<text class="ylab" x="${ML - 6}" y="${(+py + 4).toFixed(1)}" text-anchor="end">${v.toFixed(tdp)}</text>`;
   }
-  if (c.zero) out += `<line class="base" x1="${ML}" x2="${W - MR}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}"/>`;
 
   const labels = [];
   if (c.zones) {  // step line coloured by the zone each value falls in, over faint zone bands
@@ -762,31 +706,6 @@ function showTemps() {
   box.style.opacity = sched.enabled ? "" : "0.45";
 }
 
-// "Last instruction" in the status bar: what the boiler last accepted, how long ago, and any later failure
-function ago(iso) {
-  const secs = Math.max(0, (Date.now() + skew - new Date(iso).getTime()) / 1000);
-  return secs < 60 ? `${Math.round(secs)} s ago` : secs < 3600 ? `${Math.floor(secs / 60)} min ago`
-    : `${Math.floor(secs / 3600)} h ${Math.floor(secs % 3600 / 60)} min ago`;
-}
-
-function showInstruction() {
-  const state = document.getElementById("cmd-state"), when = document.getElementById("cmd-when"),
-        fail = document.getElementById("cmd-fail"), ok = control && control.lastOk, last = control && control.lastSend;
-  state.className = "cmd-state" + (ok ? " " + ok.state : "");
-  state.textContent = ok ? `heating ${ok.state.toUpperCase()}`
-    : !control ? "unknown (no status from the app yet)"
-    : !control.enabled ? "none: the heating schedule is disabled" : "none sent yet";
-  when.textContent = ok ? `at ${ok.time.slice(11, 19)} (${ago(ok.time)})${sourceText(ok.source)}` : "";
-  fail.textContent = last && !last.ok ? `· ${last.state} failed at ${last.time.slice(11, 19)}: ${last.result}` : "";
-
-  const next = document.getElementById("cmd-next"), nextWhen = document.getElementById("cmd-next-when");
-  const due = control && control.nextSend;
-  next.className = "cmd-state" + (due ? " " + control.nextState : "");
-  next.textContent = due ? `heating ${control.nextState.toUpperCase()}`
-    : !control ? "unknown" : !control.enabled ? "none: the heating schedule is disabled" : "—";
-  nextWhen.textContent = due ? `at ${control.nextSend.slice(11, 19)} (${until(control.nextSend)})` : "";
-}
-
 function until(iso) {
   const secs = Math.max(0, (new Date(iso).getTime() - Date.now() - skew) / 1000);
   return secs < 60 ? `in ${Math.round(secs)} s` : `in ${Math.floor(secs / 60)} min ${Math.round(secs % 60)} s`;
@@ -795,7 +714,6 @@ function until(iso) {
 function showControl(c) {
   control = c;
   showEnabled();
-  showInstruction();
   showOverride();
 }
 
@@ -943,20 +861,40 @@ setInterval(() => { if (!editing) renderSchedule(); }, 60000);  // move the "now
 
 // ---------------------------------------------------------------- change list
 const log = document.getElementById("log");
-// counters that mean the boiler cut out: highlighted in the change list
-const ALERT_CHANGES = new Set(["DeactivationsTemplimiter", "DeactivationsIFC"]);
+// The change list: only changes of the error code and the cut-out and start attempt counters.
+// Faults and cut-outs are highlighted; a counter that went down was reset, so isn't an event.
+const CHANGE_LABELS = {
+  DeactivationsTemplimiter: "Temp limiter cut-out (d.60)",
+  DeactivationsIFC: "IFC cut-out",
+  CounterStartattempts1: "Start attempt",
+};
+let faults = {};  // fault code -> meaning, from the server
+
+const faultCodes = raw => String(raw || "").split(";").map(c => c.trim()).filter(c => c && !/^-+$/.test(c));
+const faultText = c => `F.${c}` + (faults[c] ? `: ${faults[c]}` : "");
+
+function changeText(c) {
+  if (c.name === "Currenterror") {
+    const now = faultCodes(c.new), was = faultCodes(c.old);
+    if (now.length) return { text: "Error " + now.map(faultText).join(", "), alert: true };
+    return { text: `Error cleared (was ${was.map(x => "F." + x).join(", ") || c.old})`, alert: false };
+  }
+  const label = CHANGE_LABELS[c.name] || c.name, a = Number(c.old), b = Number(c.new);
+  if (b < a) return { text: `${label} counter reset: ${c.old} → ${c.new}`, alert: false };
+  return { text: `${label}: count ${c.old} → ${c.new}`, alert: c.name !== "CounterStartattempts1" };
+}
 
 function addChange(c) {
   const li = document.createElement("li");
   const t = document.createElement("span");
   t.className = "t";
-  t.textContent = c.time.slice(11) + ": ";
+  // times are local; today's show the time only
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  t.textContent = c.time.startsWith(today) ? c.time.slice(11, 19) : c.time.slice(0, 16).replace("T", " ");
   t.title = c.time;
-  const n = document.createElement("span");
-  n.className = "n";
-  n.textContent = c.name;
-  if (ALERT_CHANGES.has(c.name)) li.className = "alert";
-  li.append(t, n, document.createTextNode(`: ${c.old} -> ${c.new}`));
+  const { text, alert } = changeText(c);
+  if (alert) li.className = "alert";
+  li.append(t, document.createTextNode(" " + text));
   log.prepend(li);
   while (log.children.length > MAX_LOG) log.lastChild.remove();
 }
@@ -995,6 +933,16 @@ function checkToken() {
 checkToken();
 setInterval(checkToken, 30000);
 document.getElementById("logout").addEventListener("click", toLogin);
+
+// Hamburger menu: opens below its button; closes on a click outside it or Escape
+const menu = document.getElementById("menu"), menuBtn = document.getElementById("menu-btn");
+function showMenu(open) {
+  menu.hidden = !open;
+  menuBtn.setAttribute("aria-expanded", String(open));
+}
+menuBtn.addEventListener("click", () => showMenu(menu.hidden));
+document.addEventListener("click", e => { if (!menu.hidden && !e.target.closest(".menu")) showMenu(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) { showMenu(false); menuBtn.focus(); } });
 
 // Test email alert: admins only (the server checks the role too)
 document.getElementById("test-email").hidden = (getAuth() || {}).role !== "admin";
@@ -1085,6 +1033,7 @@ function onMessage(ev) {
   }
   skew = m.ts - Date.now();
   if (m.type === "snapshot") {
+    faults = m.faults || {};
     log.replaceChildren();
     for (const c of m.changes) addChange(c);
     keyIndex = {};
@@ -1103,7 +1052,7 @@ function onMessage(ev) {
   }
   connected = m.connected;
   lastRx = m.time ? Date.now() : 0;
-  applyValues(m.values, m.rise);
+  applyValues(m.values);
   showAge();
   scheduleDraw();
 }
@@ -1122,7 +1071,6 @@ function showAge() {
 setInterval(() => {
   checkConnection(false);
   showAge();
-  showInstruction();
   showOverride();
   scheduleDraw();  // keep the charts scrolling between updates
 }, 1000);

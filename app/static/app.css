@@ -11,31 +11,30 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 syst
 main { max-width: 1400px; margin: 0 auto; padding: 16px; display: grid; gap: 12px; }
 .card { background: var(--card); border-radius: 8px; padding: 12px 16px; }
 h2 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 600; }
-#status { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; }
-#state { font-size: 20px; font-weight: 600; min-width: 18ch; }
+#status { display: grid; gap: 8px; }
+#status .top { display: flex; align-items: center; gap: 12px; }
+#status .lamps { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; }
+#state { flex: 1; min-width: 0; font-size: 20px; font-weight: 600; }
 .lamp { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .lamp i { width: 12px; height: 12px; border-radius: 50%; background: var(--track); }
 .lamp.on { color: var(--text); }
 .lamp.on i { background: var(--on); box-shadow: 0 0 8px var(--on); }
 .kv { color: var(--muted); }
 .kv b { color: var(--text); font-weight: 600; }
-/* a boiler fault code: the page background and the Error item become yellow and black warning tape */
+/* a boiler fault code: the page background and the Error card are yellow and black warning tape;
+   the Error card is hidden while there is none */
 body.fault { background: repeating-linear-gradient(-45deg, #fab219 0 40px, #111 40px 80px) fixed; }
 body.fault main { padding: 28px; gap: 20px; }
 body.fault main > .note { justify-self: start; background: var(--card); padding: 4px 8px; border-radius: 4px; }
-#error.fault { padding: 7px 18px; border-radius: 4px;
+#error { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 22px; font-size: 18px;
   background: repeating-linear-gradient(-45deg, #fab219 0 10px, #111 10px 20px); }
-#error.fault > * { background: #111; color: #fab219; font-weight: 700; padding: 1px 6px; border-radius: 3px; }
-#gauges { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.gauge { text-align: center; }
-.gauge svg { width: 100%; max-width: 150px; display: block; margin: 0 auto; }
-.gauge .val { font-size: 17px; font-weight: 600; fill: var(--text); }
-.gauge .unit { font-size: 9px; fill: var(--muted); }
-.gauge .lbl { color: var(--muted); margin-top: -6px; }
+#error[hidden] { display: none; }
+#error > * { background: #111; color: #fab219; font-weight: 700; padding: 1px 6px; border-radius: 3px; }
 #info { display: flex; flex-wrap: wrap; gap: 6px 20px; }
 .stale { color: var(--bad) !important; }
 
-.bar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+.bar h2, .bar .btn { white-space: nowrap; }
 .bar select { background: var(--bg); color: var(--text); border: 1px solid var(--axis); border-radius: 6px; padding: 3px 6px; font: inherit; }
 #charts { display: grid; grid-template-columns: 1fr; gap: 14px; }
 .chead { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; color: var(--text2); font-size: 13px; }
@@ -52,10 +51,23 @@ body.fault main > .note { justify-self: start; background: var(--card); padding:
 .chart .vlab { fill: var(--text2); font-size: 11px; font-variant-numeric: tabular-nums; }
 .chart .band { stroke: none; opacity: 0.22; }
 .chart .zone { opacity: 0.10; }
-#who { margin-left: auto; }
-#logout { background: var(--bg); color: var(--text2); border: 1px solid var(--axis); border-radius: 6px;
-          padding: 2px 10px; font: inherit; cursor: pointer; }
-#logout:hover { color: var(--text); }
+/* hamburger menu, top right: who is logged in, test email, log out */
+.menu { position: relative; }
+#menu-btn { display: grid; gap: 4px; padding: 9px 8px; background: var(--bg); border: 1px solid var(--axis);
+            border-radius: 6px; cursor: pointer; }
+#menu-btn i { display: block; width: 18px; height: 2px; border-radius: 1px; background: var(--text2); }
+#menu-btn:hover i, #menu-btn[aria-expanded="true"] i { background: var(--text); }
+#menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; min-width: 200px; max-width: 80vw;
+        display: grid; gap: 4px; padding: 8px; background: var(--tip); border: 1px solid var(--tip-border);
+        border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+#menu[hidden] { display: none; }
+#menu #who { padding: 4px 8px 6px; border-bottom: 1px solid var(--axis); }
+#menu button { padding: 8px; background: none; border: 0; border-radius: 6px; color: var(--text2); font: inherit;
+               text-align: left; cursor: pointer; }
+#menu button:hover:not(:disabled) { background: var(--track); color: var(--text); }
+#menu button:disabled { opacity: 0.5; cursor: default; }
+#test-email-info { padding: 0 8px; font-size: 12px; overflow-wrap: anywhere; }
+#test-email-info:empty { display: none; }
 .btn { background: var(--bg); color: var(--text2); border: 1px solid var(--axis); border-radius: 6px;
        padding: 3px 10px; font: inherit; cursor: pointer; }
 .btn:hover:not(:disabled) { color: var(--text); }
@@ -63,9 +75,6 @@ body.fault main > .note { justify-self: start; background: var(--card); padding:
 .btn.primary { background: var(--s1); border-color: var(--s1); color: #fff; }
 .btn.small { padding: 0 7px; font-size: 12px; }
 .err { color: var(--bad); }
-.cmd-state { padding: 0 6px; border-radius: 4px; }
-.cmd-state.on { background: var(--on); color: #111; }
-.cmd-state.off { background: var(--track); color: var(--text); }
 .srow { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; padding: 3px 0; }
 .srow .day { color: var(--text2); }
 .srow .day.today { color: var(--text); font-weight: 600; }
@@ -98,10 +107,17 @@ body.fault main > .note { justify-self: start; background: var(--card); padding:
        font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 #log li { border-bottom: 1px solid var(--line); padding: 1px 0; }
 #log .t { color: var(--muted); }
-#log .n { color: var(--on); }
 #log li.alert { background: color-mix(in srgb, var(--bad) 18%, transparent); font-weight: 600; }
-#log li.alert .n { color: var(--bad); }
 .note { color: var(--muted); font-size: 12px; }
+
+/* Phones: less space around the cards, so the content gets the width */
+@media (max-width: 600px) {
+  main { padding: 8px; gap: 8px; }
+  body.fault main { padding: 14px; gap: 14px; }
+  .card { padding: 10px 12px; }
+  #state { font-size: 17px; }
+  #error { padding: 10px 14px; font-size: 16px; }
+}
 
 /* Printing: light colours on white, so it doesn't use a page of ink. */
 @media print {
@@ -120,5 +136,5 @@ body.fault main > .note { justify-self: start; background: var(--card); padding:
   .lamp.on i { box-shadow: none; }
   /* charts are drawn for the screen width; scale them to the page */
   .chart svg { height: auto; }
-  #tip { display: none; }
+  #tip, .menu { display: none; }
 }
