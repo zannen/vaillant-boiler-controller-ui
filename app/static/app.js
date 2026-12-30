@@ -66,16 +66,18 @@ const CHARTS = [
     series: [["WaterPressure", "Pressure", null]],
     zones: [[0, 2.5, "var(--ok)", "normal", ""], [2.5, 3, "var(--yellow)", "high", ""],
             [3, 4, "var(--red)", "too high", ""]] },
-  // d.44: 0-102, > 80 no flame, < 40 even flame (ecoTEC plus manual, table 8.2); 80 itself counts as unstable
+  // d.44: 0-102, < 40 even flame, > 80 no flame (ecoTEC plus manual, table 8.2). Shown green above 70
+  // (burner off) as well as below 40; 40 to 70 inclusive is unstable.
   { title: "Ionisation (d.44)", unit: "", dp: 1, minSpan: 102, range: [0, 102],
     series: [["IonisationVoltageLevel", "Ionisation", null]],
-    zones: [[0, 40, "var(--ok)", "even flame", ""], [40, 80 + 1e-9, "var(--red)", "unstable flame", ""],
-            [80 + 1e-9, 103, "var(--lgrey)", "no flame", ""]] },
-  // d.35: 0 = heating, 40 = centre, 100 = hot water (ecoTEC plus manual, table 8.2)
+    zones: [[0, 40, "var(--ok)", "even flame", ""], [40, 70 + 1e-9, "var(--red)", "unstable flame", ""],
+            [70 + 1e-9, 103, "var(--ok)", "no flame", ""]] },
+  // d.35: 0 = heating, 40 = centre, 100 = hot water (ecoTEC plus manual, table 8.2).
+  // Green at either end (below 40, above 80); 40 to 80 inclusive is mid-way.
   { title: "Diverter valve (d.35)", unit: "", dp: 0, minSpan: 100, range: [0, 100],
     series: [["PositionValveSet", "Diverter", null]],
-    zones: [[0, 30, "var(--red)", "heating", "CH"], [30, 80, "var(--yellow)", "middle", "mid"],
-            [80, 101, "var(--red)", "hot water", "HW"]] },
+    zones: [[0, 40, "var(--ok)", "heating", "CH"], [40, 80 + 1e-9, "var(--yellow)", "middle", "mid"],
+            [80 + 1e-9, 101, "var(--ok)", "hot water", "HW"]] },
 ];
 const ML = 80, MR = 58, MT = 8, MB = 20, LINE_H = 130, ROW_H = 18;
 const GAP_MS = 15000;  // longer gaps between raw samples break the line
