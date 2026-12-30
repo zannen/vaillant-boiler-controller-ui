@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler
 from .auth import Auth
 from .heating_controller import HeatingController
 from .hub import Hub
+from .mailer import Mailer
 from .constants import EVENT_NAMES
 from .roles import ROLES
 from .schedule_rules import (
@@ -37,6 +38,7 @@ class RequestHandler(BaseHTTPRequestHandler):
     hub: Hub
     auth: Auth
     controller: HeatingController
+    mailer: Mailer
     static: dict  # URL path -> (content type, bytes)
     started: float  # time.time() when the server started
 
@@ -55,6 +57,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         ("GET", "/api/schedule"): ("_get_schedule", "read"),
         ("PUT", "/api/schedule"): ("_put_schedule", "admin"),
         ("POST", "/api/override"): ("_override", "control"),
+        ("POST", "/api/test-email"): ("_test_email", "admin"),
     }
     ROUTES: dict = API_ROUTES
 
@@ -240,6 +243,23 @@ class RequestHandler(BaseHTTPRequestHandler):
         self.controller.request_override(user)
         time.sleep(0.5)  # usually long enough for the send to finish
         self._schedule_reply()
+
+    def _test_email(self):
+        cfg, why = self.mailer.config()
+        if cfg is None:
+            self._json(400, {"error": f"email alerts are off: {why}"})
+            return
+        user = self.claims["sub"]
+        err = self.mailer.send(
+            "Boiler test email",
+            f"Test email alert, sent by {user} from the boiler web UI.\n"
+            "Fault alerts will come from this address.",
+        )
+        log(f"test email by {user}: {err or 'sent'}")
+        if err:
+            self._json(502, {"error": f"sending failed: {err}"})
+        else:
+            self._json(200, {"to": cfg["MAIL_TO"]})
 
     def _state(self):
         with self.hub.lock:
