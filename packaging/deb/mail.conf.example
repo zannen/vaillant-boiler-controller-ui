@@ -1,0 +1,16 @@
+# Email alerts about boiler fault codes (see: vaillant-boiler-ui --help, --mail-config).
+# Read for every email, so changes need no restart. While SMTP_HOST, SMTP_USER,
+# SMTP_PASSWORD or MAIL_TO is blank, no email is sent.
+# Keep this file private: sudo chown boiler-ui:boiler-ui FILE; sudo chmod 0600 FILE
+SMTP_HOST=
+# 587 with STARTTLS (submission), or 465 with SMTP_TLS=ssl
+SMTP_PORT=587
+SMTP_TLS=starttls
+SMTP_USER=
+SMTP_PASSWORD=
+# sender; blank = SMTP_USER
+MAIL_FROM=
+# recipients, comma-separated
+MAIL_TO=
+# optional link to the web UI, added to each email, e.g. http://boiler-pi:8000/
+UI_URL=
