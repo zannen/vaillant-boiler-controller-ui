@@ -55,11 +55,13 @@ def load_summaries(conn, agg):
 
 
 def load_changes(conn):
-    """The last CHANGE_HISTORY changes, oldest first."""
+    """The last CHANGE_HISTORY changes of EVENT_NAMES values, oldest first.
+    Changes of other values, saved by older versions, are left out."""
+    marks = ", ".join("?" * len(EVENT_NAMES))
     cursor = conn.execute(
         "SELECT time, name, old, new FROM changes "
-        "ORDER BY ms DESC, id DESC LIMIT ?",
-        (CHANGE_HISTORY,),
+        f"WHERE name IN ({marks}) ORDER BY ms DESC, id DESC LIMIT ?",
+        (*EVENT_NAMES, CHANGE_HISTORY),
     )
     rows = [
         {"time": t, "name": name, "old": old, "new": new}

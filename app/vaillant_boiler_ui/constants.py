@@ -23,21 +23,6 @@ VALUES = {
     "CounterStartattempts1": 30,
 }
 
-# Numeric values only appear in the change list once they have moved this far
-# from the last listed value. Everything else (on/off, status numbers,
-# counters, error codes) is listed on every change.
-THRESHOLDS = {
-    "FlowTemp": 1.0,
-    "ReturnTemp": 1.0,
-    "HwcTemp": 1.0,
-    "StorageTemp": 1.0,
-    "HwcWaterflow": 0.5,
-    "FanSpeed": 200,
-    "WaterPressure": 0.05,
-    "IonisationVoltageLevel": 10,
-    "PumpPower": 10,
-}
-
 # Values kept as a time series for the charts; switches are stored as 1/0.
 SAMPLE_KEYS = [
     "FlowTemp",
@@ -59,8 +44,9 @@ SWITCHES = {"Flame", "Gasvalve", "HwcDemand"}
 
 CHANGE_HISTORY = 500
 
-# Changes of these values are events, marked on the burner chart; the last
-# EVENT_DAYS of them are kept in memory (the longest chart window is 30 days).
+# Changes of these values are events: the only changes listed and saved, and
+# marked on the burner chart; the last EVENT_DAYS of them are kept in memory
+# (the longest chart window is 30 days).
 EVENT_NAMES = [
     "DeactivationsTemplimiter",
     "DeactivationsIFC",

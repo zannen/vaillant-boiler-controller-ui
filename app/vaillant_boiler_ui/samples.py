@@ -1,8 +1,8 @@
-"""Parsing ebusd values into numbers, change-list text and chart samples."""
+"""Parsing ebusd values into numbers and chart samples."""
 
 import math
 
-from .constants import SAMPLE_KEYS, SWITCHES, THRESHOLDS
+from .constants import SAMPLE_KEYS, SWITCHES
 
 
 def number(raw):
@@ -12,20 +12,6 @@ def number(raw):
     except (ValueError, AttributeError):
         return None
     return f if math.isfinite(f) else None
-
-
-def display(name, raw):
-    return raw.split(";")[0] if name in THRESHOLDS else raw
-
-
-def significant(name, old, new):
-    if old == new:
-        return False
-    step = THRESHOLDS.get(name)
-    a, b = number(old), number(new)
-    if step is None or a is None or b is None:
-        return True
-    return abs(b - a) >= step - 1e-9
 
 
 def make_sample(ts, values, rise):

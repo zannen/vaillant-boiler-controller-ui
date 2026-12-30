@@ -43,8 +43,8 @@ def test_hub_poller_and_commands_rows_reach_the_database(
             ["ms", "Flame", "FlowTemp"],
             [start + i * 1000, "on", flow],
         )
-    hub.record("Flame", "off", "2026-11-25T10:00:00.000")
-    hub.record("Flame", "on", "2026-11-25T10:00:01.000")
+    hub.record("DeactivationsIFC", "5", "2026-11-25T10:00:00.000")
+    hub.record("DeactivationsIFC", "6", "2026-11-25T10:00:01.000")
     hub.values["FlowTemp"] = "50;ok"
     hub.publish("t", None, True)
     time.sleep(0.005)
@@ -55,9 +55,7 @@ def test_hub_poller_and_commands_rows_reach_the_database(
     history = load_history(conn, 60)
     assert [r[0] for r in history] == [start, start + 1000, start + 2000]
     assert history[2][4] == pytest.approx(1.5)  # rise
-    assert [(c["old"], c["new"]) for c in load_changes(conn)] == [
-        ("off", "on")
-    ]
+    assert [(c["old"], c["new"]) for c in load_changes(conn)] == [("5", "6")]
     assert len(load_summaries(conn, agg)) == 1
     loaded = CommandLog(hub, db_writer)
     assert loaded.load(conn) == 1
@@ -121,4 +119,22 @@ def test_counter_changes_are_events_and_load_back(conn, db_path, db_writer):
     ]
     db_writer.stop()
     assert load_events(conn) == rows
-    assert len(load_changes(conn)) == 3  # FlowTemp too
+    assert len(load_changes(conn)) == 2  # not FlowTemp: only events
+
+
+def test_only_event_changes_are_listed_and_saved(conn, db_path, db_writer):
+    hub = Hub(db_writer, 60, [])
+    for flame, count in (("off", "3"), ("on", "4"), ("off", "4")):
+        hub.record("Flame", flame, "2026-12-30T10:00:00.000")
+        hub.record("CounterStartattempts1", count, "2026-12-30T10:00:00.000")
+    assert hub.values["Flame"] == "off"
+    assert [(c["name"], c["old"], c["new"]) for c in hub.changes] == [
+        ("CounterStartattempts1", "3", "4")
+    ]
+    db_writer.stop()
+    conn.execute(  # as saved by an older version
+        "INSERT INTO changes (ms, time, name, old, new) "
+        "VALUES (1, '2026-12-01T00:00:00.000', 'Flame', 'off', 'on')"
+    )
+    conn.commit()
+    assert [c["name"] for c in load_changes(conn)] == ["CounterStartattempts1"]
