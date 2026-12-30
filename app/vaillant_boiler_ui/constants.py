@@ -83,3 +83,37 @@ TIERS = [
 SUMMARY_COLUMNS = [
     f"{k}_{s}" for k in SAMPLE_KEYS for s in ("mean", "min", "max")
 ]
+
+# Fault code -> meaning (ecoTEC plus installation manual, table 8.4)
+FAULTS = {
+    0: "Flow NTC open circuit",
+    1: "Return NTC open circuit",
+    10: "Flow NTC short circuit",
+    11: "Return NTC short circuit",
+    13: "Tank NTC short circuit",
+    20: "Safety temperature limiter by NTC activated",
+    22: "Dry fire",
+    23: "Water shortage: flow/return temperature difference too large",
+    24: "Water shortage: temperature rise too quick",
+    25: "Interruption in the compact thermal module cable harness",
+    27: "Incorrect sensing of flame",
+    28: "Appliance does not start: ignition attempts during start failed",
+    29: "Flame went out during operation and re-ignition attempts failed",
+    32: "Fan speed variation",
+    49: "eBUS undervoltage",
+    61: "Gas valve control defective",
+    62: "Gas valve shutoff delay",
+    63: "EEPROM error",
+    64: "Electronics/NTC fault",
+    65: "Electronics temperature too high",
+    67: "Flame detector input signal outside the limits",
+    70: "No valid DSN in display and/or mainboard",
+    71: "Flow NTC reports a constant value",
+    72: "Flow and/or return NTC fault",
+    73: "Water pressure sensor signal too low",
+    74: "Water pressure sensor signal too high",
+    75: "No pressure rise detected on turning on the pump",
+    76: "Overheating protection on primary heat exchanger triggered",
+    77: "Condensate pump or accessory feedback blocks heating",
+    78: "Wrong configuration with accessory",
+}

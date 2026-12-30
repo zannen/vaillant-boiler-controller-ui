@@ -36,6 +36,8 @@ class Hub:
         self.updated = None
         self.writer = writer
         self.control = None  # heating controller status
+        # called as f(name, old raw, new raw, when) for each listed change
+        self.change_listeners = []
 
     def set_control(self, status):
         with self.lock:
@@ -122,6 +124,8 @@ class Hub:
             self.CHANGE_COLUMNS,
             (ms, when, name, entry["old"], entry["new"]),
         )
+        for listener in self.change_listeners:
+            listener(name, old, raw, when)
 
     def add_event(self, row):  # caller holds the lock
         self.events.append(row)
