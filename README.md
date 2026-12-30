@@ -66,6 +66,7 @@ The package installs:
 | `/usr/lib/vaillant-boiler-ui/static/` | the web UI's HTML, JS and CSS files, read at startup |
 | `/usr/lib/systemd/system/vaillant-boiler-ui.service` | service, enabled on install; it waits until `users.htpasswd` has a user |
 | `/etc/vaillant-boiler-ui/users.htpasswd`, `roles` | logins (root-owned, readable by the service only) |
+| `/etc/vaillant-boiler-ui/mail.conf` | mail server login for [email alerts](#email-alerts), blank until filled in (mode 0600, owned by `boiler-ui`) |
 | `/etc/default/vaillant-boiler-ui` | extra options in `BOILER_UI_OPTS` |
 | `/var/lib/vaillant-boiler-ui/` | `boiler.db` (see [Data](#data)) and the token signing key |
 
@@ -96,6 +97,44 @@ Every instruction, with what triggered it, is logged in the database's `commands
   The boiler's d.71 setting (75 °C unless changed) still caps the heating flow. Until an admin saves them,
   75 and 52.5 °C are used; change those defaults with `--flow-temp` and `--hwc-temp` in `BOILER_UI_OPTS`.
 - If the app or the Pi stops, the boiler returns to its own controls within about 15 minutes.
+
+## Email alerts
+
+The app can email you when the boiler reports a fault code (such as F.62), when the code changes, and when
+it clears. Each email names the fault, e.g. "F.62: Gas valve shutoff delay". Nothing is sent for a fault
+that is already showing when the app starts.
+
+It logs in to a mail server, e.g. a `boiler@yourdomain` account on your own Postfix and Dovecot server.
+Fill in `/etc/vaillant-boiler-ui/mail.conf`:
+
+```sh
+SMTP_HOST=mail.yourdomain
+SMTP_PORT=587
+SMTP_USER=boiler@yourdomain
+SMTP_PASSWORD=...
+MAIL_TO=you@yourdomain
+UI_URL=http://boiler-pi:8000/
+```
+
+`SMTP_PORT=587` uses STARTTLS (submission); for port 465 add `SMTP_TLS=ssl`. `MAIL_TO` can list several
+addresses, separated by commas. `UI_URL` is optional: a link to the web page in each email. `MAIL_FROM`
+defaults to `SMTP_USER`. Comments go on their own lines starting with `#`: anything after `=` is the value.
+
+While `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` or `MAIL_TO` is blank, no email is sent. The server's
+certificate must be valid for `SMTP_HOST`. Keep the file readable by the service only:
+`sudo chown boiler-ui:boiler-ui /etc/vaillant-boiler-ui/mail.conf; sudo chmod 0600 /etc/vaillant-boiler-ui/mail.conf`
+(the package creates it like that).
+
+Then point the app at it in `/etc/default/vaillant-boiler-ui` and restart:
+
+```sh
+BOILER_UI_OPTS="--mail-config /etc/vaillant-boiler-ui/mail.conf"
+sudo systemctl restart vaillant-boiler-ui
+```
+
+The file is read again for every email, so later changes to it need no restart. Admins get a
+**Test email alert** button on the web page, which sends one at once and shows the result. The log
+(`journalctl -u vaillant-boiler-ui`) shows every alert, sent or not.
 
 ## Data
 

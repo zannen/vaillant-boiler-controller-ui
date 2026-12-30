@@ -996,6 +996,21 @@ checkToken();
 setInterval(checkToken, 30000);
 document.getElementById("logout").addEventListener("click", toLogin);
 
+// Test email alert: admins only (the server checks the role too)
+document.getElementById("test-email").hidden = (getAuth() || {}).role !== "admin";
+document.getElementById("test-email").addEventListener("click", () => {
+  const btn = document.getElementById("test-email"), info = document.getElementById("test-email-info");
+  btn.disabled = true;
+  info.classList.remove("err");
+  info.textContent = "sending…";
+  api("/api/test-email", { method: "POST" }).then(async r => {
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || `test email failed (${r.status})`);
+    info.textContent = `sent to ${d.to}`;
+  }).catch(ex => { info.textContent = ex.message; info.classList.add("err"); })
+    .finally(() => { btn.disabled = false; });
+});
+
 // ---------------------------------------------------------------- live updates
 // Server-sent events read through fetch(), because EventSource cannot send the token.
 // After a PC suspend/resume or a network drop, a dead connection can look "open" for minutes.

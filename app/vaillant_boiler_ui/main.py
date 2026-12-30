@@ -4,7 +4,7 @@ serve a live web UI.
 Usage: vaillant-boiler-ui.py [DB_PATH] --users HTPASSWD --roles ROLES
            [--port 8000] [--ebusd HOST:PORT]
            [--history-minutes 60] [--flush-seconds 30] [--secret-file PATH]
-           [--token-hours 12] [--session-days 32]
+           [--token-hours 12] [--session-days 32] [--mail-config PATH]
 Then open http://<pi-address>:8000/ in a browser on the local network (add
 ?minutes=N to choose the chart window, e.g.
 http://<pi-address>:8000/?minutes=5).
@@ -29,6 +29,7 @@ import sqlite3
 import sys
 
 from .aggregator import Aggregator
+from .alerts import ErrorAlerts
 from .auth import Auth
 from .command_log import CommandLog
 from .constants import TIERS
@@ -44,6 +45,7 @@ from .history import (
     load_summaries,
 )
 from .hub import Hub
+from .mailer import Mailer
 from .poller import poll
 from .schedule import Schedule
 from .schedule_rules import check_temp
@@ -126,6 +128,11 @@ def main():
         help="longest a login can be kept alive by refreshing (default: 32)",
     )
     ap.add_argument(
+        "--mail-config",
+        help="file of SMTP settings for email alerts about boiler faults, "
+        "read for each email (default: no alerts)",
+    )
+    ap.add_argument(
         "--schedule",
         help="schedule.json of an older version to import once "
         "(default: schedule.json next to the database)",
@@ -202,9 +209,14 @@ def main():
         file=sys.stderr,
     )
     controller = HeatingController(schedule, hub, commands, host, int(port))
+    mailer = Mailer(args.mail_config)
+    _, why = mailer.config()
+    print(f"email alerts: {why or 'on'}", file=sys.stderr)
+    hub.change_listeners.append(ErrorAlerts(mailer).on_change)
     writer.start()
     controller.start()
-    serve(hub, auth, controller, static, args.bind, args.port)
+    mailer.start()
+    serve(hub, auth, controller, mailer, static, args.bind, args.port)
     if importing:
         CsvImporter(args.db, csv_path, hub).start()
     print(

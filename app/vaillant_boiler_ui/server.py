@@ -7,7 +7,7 @@ from http.server import ThreadingHTTPServer
 from .request_handler import RequestHandler
 
 
-def serve(hub, auth, controller, static, bind, port):
+def serve(hub, auth, controller, mailer, static, bind, port):
     """Start the web server in a background thread."""
     handler = type(
         "Handler",
@@ -16,6 +16,7 @@ def serve(hub, auth, controller, static, bind, port):
             "hub": hub,
             "auth": auth,
             "controller": controller,
+            "mailer": mailer,
             "static": static,
             "started": time.time(),
             "ROUTES": {

@@ -50,6 +50,10 @@ if [ "$1" = configure ]; then
     if [ ! -e "$CONF/roles" ]; then
         install -m 0640 -o root -g "$SVC_USER" "/usr/share/$NAME/roles.example" "$CONF/roles"
     fi
+    # mail server login for email alerts: blank until filled in; readable by the service only
+    if [ ! -e "$CONF/mail.conf" ]; then
+        install -m 0600 -o "$SVC_USER" -g "$SVC_USER" "/usr/share/$NAME/mail.conf.example" "$CONF/mail.conf"
+    fi
     if [ ! -s "$CONF/users.htpasswd" ]; then
         make_admin
     fi
