@@ -16,6 +16,14 @@ const stateText = s => s == null ? "—" : `S.${s}  ${STATES[Number(s)] || ""}`;
 const LAMPS = ["Flame", "Gasvalve", "Ignitor", "HwcDemand"];
 const MAX_LOG = 500;
 
+// d.35 diverter valve: 0 = central heating, 100 = hot water, anything between = moving or mid-way
+function valveText(raw) {
+  const v = parseFloat(String(raw).split(";")[0]);
+  return isNaN(v) ? raw : v <= 0 ? "CH" : v >= 100 ? "HW" : "open";
+}
+// how a status value is shown, if not as it comes from ebusd
+const FORMAT = { PositionValveSet: valveText };
+
 function applyValues(values) {
   document.getElementById("state").textContent = stateText(values.Statenumber);
   for (const name of LAMPS) {
@@ -24,7 +32,8 @@ function applyValues(values) {
   }
   for (const el of document.querySelectorAll("[data-v]")) {
     const v = values[el.dataset.v];
-    el.textContent = v == null ? "—" : v;
+    const fmt = FORMAT[el.dataset.v];
+    el.textContent = v == null ? "—" : fmt ? fmt(v) : v;
   }
   // "-;-;-;-;-" means no error; anything else (most often "62;-;-;-;-") is a fault code
   const err = values.Currenterror;

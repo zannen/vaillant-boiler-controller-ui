@@ -10,13 +10,18 @@
 <body>
 <main>
   <section class="card" id="status">
-    <div id="state">—</div>
-    <span class="lamp" id="l-Flame"><i></i>Flame</span>
-    <span class="lamp" id="l-Gasvalve"><i></i>Gas valve (d.30)</span>
-    <span class="lamp" id="l-Ignitor"><i></i>Ignitor</span>
-    <span class="lamp" id="l-HwcDemand"><i></i>HW demand (d.22)</span>
-    <span class="kv">Valve position (d.35) <b data-v="PositionValveSet">—</b></span>
-    <span class="kv" id="error"><span>Error</span> <b data-v="Currenterror">—</b></span>
+    <div class="top">
+      <div id="state">—</div>
+    </div>
+    <div class="lamps">
+      <span class="lamp" id="l-Flame"><i></i>Flame</span>
+      <span class="lamp" id="l-Gasvalve" title="gas valve (d.30)"><i></i>Gas</span>
+      <span class="lamp" id="l-Ignitor"><i></i>Ignitor</span>
+      <span class="lamp" id="l-HwcDemand" title="hot water demand (d.22)"><i></i>HW</span>
+      <span class="kv" title="diverter valve position (d.35): CH = heating, HW = hot water">Valve
+        <b data-v="PositionValveSet">—</b></span>
+      <span class="kv" id="error"><span>Error</span> <b data-v="Currenterror">—</b></span>
+    </div>
   </section>
 
   <section class="card" id="info">
