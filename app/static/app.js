@@ -13,77 +13,10 @@ const STATES = {
 };
 const stateText = s => s == null ? "—" : `S.${s}  ${STATES[Number(s)] || ""}`;
 
-// ---------------------------------------------------------------- gauges
-// key, label, unit, min, max, decimals. A negative min gives a centre-zero gauge
-// (zero at 12 o'clock, negative values to the left).
-const GAUGES = [
-  ["FlowTemp", "Flow (d.40)", "°C", 0, 90, 1],
-  ["ReturnTemp", "Return (d.41)", "°C", 0, 90, 1],
-  ["HwcTemp", "Hot water", "°C", 0, 70, 1],
-  ["StorageTemp", "Storage", "°C", 0, 70, 1],
-  ["FanSpeed", "Fan (d.34)", "rpm", 0, 6000, 0],
-  ["HwcWaterflow", "HW flow (d.36)", "l/min", 0, 15, 2],
-  ["PumpPower", "Pump", "%", 0, 100, 0],
-  ["WaterPressure", "Pressure", "bar", 0, 3, 2],
-];
 const LAMPS = ["Flame", "Gasvalve", "Ignitor", "HwcDemand"];
-const A0 = 150, SWEEP = 240, MID = A0 + SWEEP / 2, MAX_LOG = 500;
+const MAX_LOG = 500;
 
-function num(raw) {
-  if (raw == null) return null;
-  const f = parseFloat(String(raw).split(";")[0]);
-  return isNaN(f) ? null : f;
-}
-
-function arc(a0, a1) {
-  const r = 40, cx = 50, cy = 52;
-  const p = a => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
-  const [x0, y0] = p(a0), [x1, y1] = p(a1);
-  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
-}
-
-const gauges = {};
-for (const [key, label, unit, min, max, dp] of GAUGES) {
-  const div = document.createElement("div");
-  div.className = "gauge";
-  div.innerHTML =
-    `<svg viewBox="0 0 100 82">` +
-    `<path d="${arc(A0, A0 + SWEEP)}" stroke="var(--track)" stroke-width="8" fill="none" stroke-linecap="round"/>` +
-    `<path class="fill" stroke="var(--ok)" stroke-width="8" fill="none" stroke-linecap="round"/>` +
-    (min < 0 ? `<line x1="50" y1="6" x2="50" y2="18" stroke="var(--muted)" stroke-width="1.5"/>` : "") +
-    `<text class="val" x="50" y="56" text-anchor="middle">—</text>` +
-    `<text class="unit" x="50" y="70" text-anchor="middle"></text></svg>` +
-    `<div class="lbl"></div>`;
-  div.querySelector(".unit").textContent = unit;
-  div.querySelector(".lbl").textContent = label;
-  document.getElementById("gauges").appendChild(div);
-  gauges[key] = { min, max, dp, fill: div.querySelector(".fill"), val: div.querySelector(".val") };
-}
-
-function setGauge(key, v) {
-  const g = gauges[key];
-  if (v == null) {
-    g.val.textContent = "—";
-    g.fill.setAttribute("d", "");
-    return;
-  }
-  g.val.textContent = v.toFixed(g.dp);
-  let a0, a1, frac;
-  if (g.min < 0) {
-    const f = v >= 0 ? Math.min(1, v / g.max) : -Math.min(1, v / g.min);
-    [a0, a1] = f >= 0 ? [MID, MID + SWEEP / 2 * f] : [MID + SWEEP / 2 * f, MID];
-    frac = Math.abs(f);
-  } else {
-    frac = Math.min(1, Math.max(0, (v - g.min) / (g.max - g.min)));
-    [a0, a1] = [A0, A0 + SWEEP * frac];
-  }
-  g.fill.setAttribute("d", frac < 0.002 ? "" : arc(a0, a1));
-  let colour = "var(--ok)";
-  if (key === "rise") colour = v >= 5 ? "var(--bad)" : v >= 3 ? "var(--warn)" : v < 0 ? "var(--s1)" : "var(--ok)";
-  g.fill.setAttribute("stroke", colour);
-}
-
-function applyValues(values, rise) {
+function applyValues(values) {
   document.getElementById("state").textContent = stateText(values.Statenumber);
   for (const name of LAMPS) {
     const v = values[name];
@@ -98,7 +31,6 @@ function applyValues(values, rise) {
   const fault = err != null && /[^-;\s]/.test(err);
   document.getElementById("error").classList.toggle("fault", fault);
   document.body.classList.toggle("fault", fault);
-  for (const key in gauges) setGauge(key, key === "rise" ? rise : num(values[key]));
 }
 
 // ---------------------------------------------------------------- charts
@@ -1103,7 +1035,7 @@ function onMessage(ev) {
   }
   connected = m.connected;
   lastRx = m.time ? Date.now() : 0;
-  applyValues(m.values, m.rise);
+  applyValues(m.values);
   showAge();
   scheduleDraw();
 }
