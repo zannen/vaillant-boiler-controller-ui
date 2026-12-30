@@ -107,9 +107,7 @@ body.fault main > .note { justify-self: start; background: var(--card); padding:
        font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 #log li { border-bottom: 1px solid var(--line); padding: 1px 0; }
 #log .t { color: var(--muted); }
-#log .n { color: var(--on); }
 #log li.alert { background: color-mix(in srgb, var(--bad) 18%, transparent); font-weight: 600; }
-#log li.alert .n { color: var(--bad); }
 .note { color: var(--muted); font-size: 12px; }
 
 /* Phones: less space around the cards, so the content gets the width */

@@ -6,6 +6,7 @@ from .constants import (
     CHANGE_HISTORY,
     EVENT_DAYS,
     EVENT_NAMES,
+    FAULTS,
     SAMPLE_KEYS,
     SUMMARY_COLUMNS,
 )
@@ -60,6 +61,7 @@ class Hub:
             "history": list(self.history),
             "tiers": [a.info() for a in self.aggs],
             "control": self.control,
+            "faults": FAULTS,
         }
 
     def agg_rows(self, name):

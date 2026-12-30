@@ -858,20 +858,40 @@ setInterval(() => { if (!editing) renderSchedule(); }, 60000);  // move the "now
 
 // ---------------------------------------------------------------- change list
 const log = document.getElementById("log");
-// counters that mean the boiler cut out: highlighted in the change list
-const ALERT_CHANGES = new Set(["DeactivationsTemplimiter", "DeactivationsIFC"]);
+// The change list: only changes of the error code and the cut-out and start attempt counters.
+// Faults and cut-outs are highlighted; a counter that went down was reset, so isn't an event.
+const CHANGE_LABELS = {
+  DeactivationsTemplimiter: "Temp limiter cut-out (d.60)",
+  DeactivationsIFC: "IFC cut-out",
+  CounterStartattempts1: "Start attempt",
+};
+let faults = {};  // fault code -> meaning, from the server
+
+const faultCodes = raw => String(raw || "").split(";").map(c => c.trim()).filter(c => c && !/^-+$/.test(c));
+const faultText = c => `F.${c}` + (faults[c] ? `: ${faults[c]}` : "");
+
+function changeText(c) {
+  if (c.name === "Currenterror") {
+    const now = faultCodes(c.new), was = faultCodes(c.old);
+    if (now.length) return { text: "Error " + now.map(faultText).join(", "), alert: true };
+    return { text: `Error cleared (was ${was.map(x => "F." + x).join(", ") || c.old})`, alert: false };
+  }
+  const label = CHANGE_LABELS[c.name] || c.name, a = Number(c.old), b = Number(c.new);
+  if (b < a) return { text: `${label} counter reset: ${c.old} → ${c.new}`, alert: false };
+  return { text: `${label}: count ${c.old} → ${c.new}`, alert: c.name !== "CounterStartattempts1" };
+}
 
 function addChange(c) {
   const li = document.createElement("li");
   const t = document.createElement("span");
   t.className = "t";
-  t.textContent = c.time.slice(11) + ": ";
+  // times are local; today's show the time only
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  t.textContent = c.time.startsWith(today) ? c.time.slice(11, 19) : c.time.slice(0, 16).replace("T", " ");
   t.title = c.time;
-  const n = document.createElement("span");
-  n.className = "n";
-  n.textContent = c.name;
-  if (ALERT_CHANGES.has(c.name)) li.className = "alert";
-  li.append(t, n, document.createTextNode(`: ${c.old} -> ${c.new}`));
+  const { text, alert } = changeText(c);
+  if (alert) li.className = "alert";
+  li.append(t, document.createTextNode(" " + text));
   log.prepend(li);
   while (log.children.length > MAX_LOG) log.lastChild.remove();
 }
@@ -1010,6 +1030,7 @@ function onMessage(ev) {
   }
   skew = m.ts - Date.now();
   if (m.type === "snapshot") {
+    faults = m.faults || {};
     log.replaceChildren();
     for (const c of m.changes) addChange(c);
     keyIndex = {};
