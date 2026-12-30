@@ -12,6 +12,17 @@
   <section class="card" id="status">
     <div class="top">
       <div id="state">—</div>
+      <div class="menu">
+        <button id="menu-btn" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false"
+          aria-controls="menu"><i></i><i></i><i></i></button>
+        <div id="menu" hidden>
+          <div class="kv" id="who"></div>
+          <button id="test-email" type="button" hidden
+            title="send a test email to the alert address, using the mail config file on the Pi">Test email alert</button>
+          <div class="kv" id="test-email-info" role="status"></div>
+          <button id="logout" type="button">Log out</button>
+        </div>
+      </div>
     </div>
     <div class="lamps">
       <span class="lamp" id="l-Flame"><i></i>Flame</span>
@@ -31,11 +42,6 @@
     <span class="kv">Start attempts <b data-v="CounterStartattempts1">—</b></span>
     <span class="kv">Ionisation (d.44) <b data-v="IonisationVoltageLevel">—</b></span>
     <span class="kv">Last update <b id="age">—</b></span>
-    <button id="test-email" class="btn" type="button" hidden
-      title="send a test email to the alert address, using the mail config file on the Pi">Test email alert</button>
-    <span class="kv" id="test-email-info" role="status"></span>
-    <span class="kv" id="who"></span>
-    <button id="logout" type="button">Log out</button>
   </section>
 
   <section class="card" id="sched">

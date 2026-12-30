@@ -911,6 +911,16 @@ checkToken();
 setInterval(checkToken, 30000);
 document.getElementById("logout").addEventListener("click", toLogin);
 
+// Hamburger menu: opens below its button; closes on a click outside it or Escape
+const menu = document.getElementById("menu"), menuBtn = document.getElementById("menu-btn");
+function showMenu(open) {
+  menu.hidden = !open;
+  menuBtn.setAttribute("aria-expanded", String(open));
+}
+menuBtn.addEventListener("click", () => showMenu(menu.hidden));
+document.addEventListener("click", e => { if (!menu.hidden && !e.target.closest(".menu")) showMenu(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) { showMenu(false); menuBtn.focus(); } });
+
 // Test email alert: admins only (the server checks the role too)
 document.getElementById("test-email").hidden = (getAuth() || {}).role !== "admin";
 document.getElementById("test-email").addEventListener("click", () => {
