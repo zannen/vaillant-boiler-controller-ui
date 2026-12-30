@@ -694,31 +694,6 @@ function showTemps() {
   box.style.opacity = sched.enabled ? "" : "0.45";
 }
 
-// "Last instruction" in the status bar: what the boiler last accepted, how long ago, and any later failure
-function ago(iso) {
-  const secs = Math.max(0, (Date.now() + skew - new Date(iso).getTime()) / 1000);
-  return secs < 60 ? `${Math.round(secs)} s ago` : secs < 3600 ? `${Math.floor(secs / 60)} min ago`
-    : `${Math.floor(secs / 3600)} h ${Math.floor(secs % 3600 / 60)} min ago`;
-}
-
-function showInstruction() {
-  const state = document.getElementById("cmd-state"), when = document.getElementById("cmd-when"),
-        fail = document.getElementById("cmd-fail"), ok = control && control.lastOk, last = control && control.lastSend;
-  state.className = "cmd-state" + (ok ? " " + ok.state : "");
-  state.textContent = ok ? `heating ${ok.state.toUpperCase()}`
-    : !control ? "unknown (no status from the app yet)"
-    : !control.enabled ? "none: the heating schedule is disabled" : "none sent yet";
-  when.textContent = ok ? `at ${ok.time.slice(11, 19)} (${ago(ok.time)})${sourceText(ok.source)}` : "";
-  fail.textContent = last && !last.ok ? `· ${last.state} failed at ${last.time.slice(11, 19)}: ${last.result}` : "";
-
-  const next = document.getElementById("cmd-next"), nextWhen = document.getElementById("cmd-next-when");
-  const due = control && control.nextSend;
-  next.className = "cmd-state" + (due ? " " + control.nextState : "");
-  next.textContent = due ? `heating ${control.nextState.toUpperCase()}`
-    : !control ? "unknown" : !control.enabled ? "none: the heating schedule is disabled" : "—";
-  nextWhen.textContent = due ? `at ${control.nextSend.slice(11, 19)} (${until(control.nextSend)})` : "";
-}
-
 function until(iso) {
   const secs = Math.max(0, (new Date(iso).getTime() - Date.now() - skew) / 1000);
   return secs < 60 ? `in ${Math.round(secs)} s` : `in ${Math.floor(secs / 60)} min ${Math.round(secs % 60)} s`;
@@ -727,7 +702,6 @@ function until(iso) {
 function showControl(c) {
   control = c;
   showEnabled();
-  showInstruction();
   showOverride();
 }
 
@@ -1054,7 +1028,6 @@ function showAge() {
 setInterval(() => {
   checkConnection(false);
   showAge();
-  showInstruction();
   showOverride();
   scheduleDraw();  // keep the charts scrolling between updates
 }, 1000);

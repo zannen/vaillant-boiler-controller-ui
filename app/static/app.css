@@ -57,9 +57,6 @@ body.fault main > .note { justify-self: start; background: var(--card); padding:
 .btn.primary { background: var(--s1); border-color: var(--s1); color: #fff; }
 .btn.small { padding: 0 7px; font-size: 12px; }
 .err { color: var(--bad); }
-.cmd-state { padding: 0 6px; border-radius: 4px; }
-.cmd-state.on { background: var(--on); color: #111; }
-.cmd-state.off { background: var(--track); color: var(--text); }
 .srow { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; padding: 3px 0; }
 .srow .day { color: var(--text2); }
 .srow .day.today { color: var(--text); font-weight: 600; }
