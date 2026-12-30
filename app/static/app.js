@@ -38,7 +38,7 @@ function applyValues(values) {
   // "-;-;-;-;-" means no error; anything else (most often "62;-;-;-;-") is a fault code
   const err = values.Currenterror;
   const fault = err != null && /[^-;\s]/.test(err);
-  document.getElementById("error").classList.toggle("fault", fault);
+  document.getElementById("error").hidden = !fault;
   document.body.classList.toggle("fault", fault);
 }
 
