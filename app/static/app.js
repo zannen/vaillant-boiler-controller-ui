@@ -59,8 +59,8 @@ const CHARTS = [
   { title: "Burner & demand (gas valve d.30, HW demand d.22)",
     strips: [["Flame", "Flame"], ["Gasvalve", "Gas valve"], ["HwcDemand", "HW demand"]], events: true,
     legend: Object.values(EVENT_KINDS).map(e => [e.label, e.colour, e.shape]) },
-  { title: "Fan", d: 34, unit: "rpm", dp: 0, minSpan: 500, series: [["FanSpeed", "Fan", "var(--s1)"]] },
-  { title: "Hot water flow", d: 36, unit: "l/min", dp: 2, minSpan: 1, series: [["HwcWaterflow", "HW flow", "var(--s1)"]] },
+  { title: "Fan", d: 34, unit: "rpm", dp: 0, minSpan: 500, min: 0, series: [["FanSpeed", "Fan", "var(--s1)"]] },
+  { title: "Hot water flow", d: 36, unit: "l/min", dp: 2, minSpan: 1, min: 0, series: [["HwcWaterflow", "HW flow", "var(--s1)"]] },
   { title: "Pump", unit: "%", dp: 0, minSpan: 20, series: [["PumpPower", "Pump", "var(--s1)"]] },
   { title: "Pressure", unit: "bar", dp: 2, minSpan: 4, range: [0, 4],
     series: [["WaterPressure", "Pressure", null]],
@@ -249,10 +249,13 @@ function drawLines(ch, s, t0, t1) {
   }
   if (lo === Infinity) { lo = 0; hi = c.minSpan; }
   if (c.range) [lo, hi] = c.range;
-  if (c.zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
-  if (hi - lo < c.minSpan) { const m = (hi + lo) / 2; lo = m - c.minSpan / 2; hi = m + c.minSpan / 2; }
+  if (c.min != null) lo = c.min;  // the axis starts there, e.g. 0 for values that can't go below it
+  if (hi - lo < c.minSpan) {
+    const m = (hi + lo) / 2;
+    [lo, hi] = c.min != null ? [c.min, c.min + c.minSpan] : [m - c.minSpan / 2, m + c.minSpan / 2];
+  }
   const padY = (hi - lo) * 0.08;
-  lo -= padY; hi += padY;
+  lo -= c.min != null ? 0 : padY; hi += padY;
   const y = v => MT + (hi - v) / (hi - lo) * (H - MT - MB);
 
   let out = clip + timeAxis(x, t0, t1, W, H);
@@ -262,7 +265,6 @@ function drawLines(ch, s, t0, t1) {
     out += `<line class="gridl" x1="${ML}" x2="${W - MR}" y1="${py}" y2="${py}"/>` +
            `<text class="ylab" x="${ML - 6}" y="${(+py + 4).toFixed(1)}" text-anchor="end">${v.toFixed(tdp)}</text>`;
   }
-  if (c.zero) out += `<line class="base" x1="${ML}" x2="${W - MR}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}"/>`;
 
   const labels = [];
   if (c.zones) {  // step line coloured by the zone each value falls in, over faint zone bands
